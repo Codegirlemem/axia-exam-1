@@ -1,0 +1,28 @@
+{
+  "name": "axia-exam-1",
+  "version": "1.0.0",
+  "description": "My first examination project in the Axia Africa Backend Development training. Here I implemented CRUD operation on the backend for users.",
+  "main": "server.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node --watch server.js",
+    "dev": "nodemon server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Codegirlemem/axia-exam-1.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Codegirlemem/axia-exam-1/issues"
+  },
+  "homepage": "https://github.com/Codegirlemem/axia-exam-1#readme",
+  "dependencies": {
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "mongoose": "^9.0.0"
+  }
+}
