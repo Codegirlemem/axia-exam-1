@@ -1,3 +1,5 @@
+const bcrypt = require("bcrypt");
+const jwt = require("jsonwebtoken");
 const User = require("../models/users.model");
 
 const getAllUsers = async (req, res) => {
@@ -54,7 +56,17 @@ const createUser = async (req, res) => {
         message: "Email already exists",
       });
     }
-    const newUser = new User({ name, email, password, age, maritalStatus });
+    const hashedPassword = bcrypt.hashSync(password, 10);
+    console.log(hashedPassword);
+
+    const newUser = new User({
+      name,
+      email,
+      password: hashedPassword,
+      age,
+      maritalStatus,
+    });
+
     const savedUser = await newUser.save();
     return res.status(201).json({
       success: true,
@@ -137,10 +149,48 @@ const deleteUser = async (req, res) => {
   }
 };
 
+const loginUser = async (req, res) => {
+  const { email, password } = req.body;
+
+  try {
+    const isUser = await User.findOne({ email });
+
+    if (!isUser) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid email or password",
+      });
+    }
+
+    const isPasswordValid = bcrypt.compareSync(password, isUser.password);
+
+    if (!isPasswordValid)
+      return res.status(401).json({
+        success: false,
+        message: "Invalid email or password",
+      });
+
+    const payload = { id: isUser.id, name: isUser.name };
+    const token = jwt.sign(payload, process.env.JWT_SECRET, {
+      expiresIn: "15min",
+    });
+
+    return res
+      .status(200)
+      .json({ success: true, message: "Login successful", token });
+  } catch (error) {
+    console.error(error);
+    return res
+      .status(500)
+      .json({ success: false, message: "Something went wrong" });
+  }
+};
+
 module.exports = {
   getAllUsers,
   createUser,
   getSingleUser,
   updateUser,
   deleteUser,
+  loginUser,
 };

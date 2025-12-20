@@ -1,8 +1,9 @@
-require("dotenv").config();
+const dotenv = require("dotenv");
 const express = require("express");
 const connectDBConfig = require("./config/mongodb-config");
 const userRoutes = require("./routes/users.route");
 
+dotenv.config();
 const server = express();
 const PORT = process.env.PORT || 5000;
 

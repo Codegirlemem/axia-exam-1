@@ -18,7 +18,6 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
       minLength: [6, "password must be at least 6 characters"],
-      maxLength: [50, "Password must not exceeed 50 characters"],
     },
     age: Number,
     maritalStatus: {
