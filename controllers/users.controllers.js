@@ -11,25 +11,20 @@ const getAllUsers = async (req, res) => {
       data: users,
     });
   } catch (error) {
-    console.error("Error fetching users:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Server error. Failed to retrieve users",
-    });
+    return next(error);
   }
 };
 
-const getSingleUser = async (req, res) => {
+const getSingleUser = async (req, res, next) => {
   const { id } = req.params;
 
   try {
     const foundUser = await User.findById(id);
 
     if (!foundUser) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found",
-      });
+      const userError = new Error("User not found");
+      userError.status = 404;
+      return next(userError);
     }
 
     return res.status(200).json({
@@ -38,26 +33,20 @@ const getSingleUser = async (req, res) => {
       data: foundUser,
     });
   } catch (error) {
-    console.error(`Error fetching user:`, error);
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch user",
-    });
+    return next(error);
   }
 };
 
-const createUser = async (req, res) => {
+const createUser = async (req, res, next) => {
   const { name, email, password, age, maritalStatus } = req.body;
   try {
     const duplicateUser = await User.findOne({ email });
     if (duplicateUser) {
-      return res.status(400).json({
-        success: false,
-        message: "Email already exists",
-      });
+      const userError = new Error("Email already exists");
+      userError.status = 400;
+      return next(userError);
     }
     const hashedPassword = bcrypt.hashSync(password, 10);
-    console.log(hashedPassword);
 
     const newUser = new User({
       name,
@@ -74,34 +63,36 @@ const createUser = async (req, res) => {
       data: savedUser,
     });
   } catch (error) {
-    console.error(error);
-
     if (error.code === 11000) {
-      return res.status(400).json({
-        success: false,
-        message: "Email already exists",
-      });
+      const userError = new Error("Email already exists");
+      userError.status = 400;
+      return next(userError);
     }
 
-    return res.status(500).json({
-      success: false,
-      message: "Server error: Failed to create user",
-    });
+    return next(error);
   }
 };
 
-const updateUser = async (req, res) => {
+const updateUser = async (req, res, next) => {
   const { id } = req.params;
   const body = req.body;
+  const userId = req.userInfo.id;
+
+  console.log(userId, id);
 
   try {
+    if (userId.toString() !== id.toString()) {
+      const userError = new Error("Unauthorized access");
+      userError.status = 401;
+      return next(userError);
+    }
+
     const user = await User.findById(id);
 
     if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: "User does not exist",
-      });
+      const userError = new Error("User does not exist");
+      userError.status = 404;
+      return next(userError);
     }
 
     const updatedUser = await User.findByIdAndUpdate(id, body, {
@@ -115,26 +106,31 @@ const updateUser = async (req, res) => {
       data: updatedUser,
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: "Server error: Failed to update user",
-    });
+    return next(error);
   }
 };
 
-const deleteUser = async (req, res) => {
+const deleteUser = async (req, res, next) => {
   const { id } = req.params;
+  const userId = req.userInfo.id;
+
+  console.log(userId, id);
 
   try {
+    if (userId.toString() !== id.toString()) {
+      const userError = new Error("Unauthorized access");
+      userError.status = 401;
+      return next(userError);
+    }
+
     const deletedUser = await User.findByIdAndDelete(id);
 
     console.log(deletedUser);
 
     if (!deletedUser) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found",
-      });
+      const userError = new Error("User not found");
+      userError.status = 404;
+      return next(userError);
     }
 
     return res.status(200).json({
@@ -142,47 +138,42 @@ const deleteUser = async (req, res) => {
       message: "User deleted successfully",
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: "Server error: Failed to delete user",
-    });
+    return next(error);
   }
 };
 
-const loginUser = async (req, res) => {
+const loginUser = async (req, res, next) => {
   const { email, password } = req.body;
 
   try {
     const isUser = await User.findOne({ email });
 
     if (!isUser) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid email or password",
-      });
+      const userError = new Error("Invalid credentials");
+      userError.status = 401;
+      return next(userError);
     }
 
     const isPasswordValid = bcrypt.compareSync(password, isUser.password);
 
-    if (!isPasswordValid)
-      return res.status(401).json({
-        success: false,
-        message: "Invalid email or password",
-      });
+    if (!isPasswordValid) {
+      const userError = new Error("Invalid credential");
+      userError.status = 401;
+      return next(userError);
+    }
 
     const payload = { id: isUser.id, name: isUser.name };
     const token = jwt.sign(payload, process.env.JWT_SECRET, {
-      expiresIn: "15min",
+      expiresIn: "15m",
     });
+
+    res.cookie("token", token);
 
     return res
       .status(200)
       .json({ success: true, message: "Login successful", token });
   } catch (error) {
-    console.error(error);
-    return res
-      .status(500)
-      .json({ success: false, message: "Something went wrong" });
+    return next(error);
   }
 };
 
