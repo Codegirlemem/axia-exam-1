@@ -4,7 +4,7 @@ const User = require("../models/users.model");
 
 const getAllUsers = async (req, res) => {
   try {
-    const users = await User.find();
+    const users = await User.find().select("-password");
     return res.status(200).json({
       success: true,
       message: "Users retrieved successfully",
@@ -19,7 +19,7 @@ const getSingleUser = async (req, res, next) => {
   const { id } = req.params;
 
   try {
-    const foundUser = await User.findById(id);
+    const foundUser = await User.findById(id).select("-password");
 
     if (!foundUser) {
       const userError = new Error("User not found");
@@ -41,6 +41,7 @@ const createUser = async (req, res, next) => {
   const { name, email, password, age, maritalStatus } = req.body;
   try {
     const duplicateUser = await User.findOne({ email });
+
     if (duplicateUser) {
       const userError = new Error("Email already exists");
       userError.status = 400;
@@ -56,11 +57,11 @@ const createUser = async (req, res, next) => {
       maritalStatus,
     });
 
-    const savedUser = await newUser.save();
+    await newUser.save();
+
     return res.status(201).json({
       success: true,
       message: "User created successfully",
-      data: savedUser,
     });
   } catch (error) {
     if (error.code === 11000) {
@@ -78,8 +79,6 @@ const updateUser = async (req, res, next) => {
   const body = req.body;
   const userId = req.userInfo.id;
 
-  console.log(userId, id);
-
   try {
     if (userId.toString() !== id.toString()) {
       const userError = new Error("Unauthorized access");
@@ -95,7 +94,7 @@ const updateUser = async (req, res, next) => {
       return next(userError);
     }
 
-    const updatedUser = await User.findByIdAndUpdate(id, body, {
+    await User.findByIdAndUpdate(id, body, {
       new: true,
       runValidators: true,
     });
@@ -103,7 +102,6 @@ const updateUser = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       message: "User updated successfully",
-      data: updatedUser,
     });
   } catch (error) {
     return next(error);
@@ -114,8 +112,6 @@ const deleteUser = async (req, res, next) => {
   const { id } = req.params;
   const userId = req.userInfo.id;
 
-  console.log(userId, id);
-
   try {
     if (userId.toString() !== id.toString()) {
       const userError = new Error("Unauthorized access");
@@ -124,8 +120,6 @@ const deleteUser = async (req, res, next) => {
     }
 
     const deletedUser = await User.findByIdAndDelete(id);
-
-    console.log(deletedUser);
 
     if (!deletedUser) {
       const userError = new Error("User not found");
@@ -169,9 +163,7 @@ const loginUser = async (req, res, next) => {
 
     res.cookie("token", token);
 
-    return res
-      .status(200)
-      .json({ success: true, message: "Login successful", token });
+    return res.status(200).json({ success: true, message: "Login successful" });
   } catch (error) {
     return next(error);
   }
